@@ -40,16 +40,26 @@ on:
 # En vez de depender de esa cadencia, cada corrida en modo quick se
 # reencadena a sí misma (ver "Reencadenar" abajo) llamando a la API de
 # GitHub, y sigue así mientras siga habiendo un juego cerca de hoy, sin
-# importar si el cron vuelve a disparar o no. Este "concurrency" evita que
-# una corrida encadenada se solape con una que el cron sí llegue a disparar.
-concurrency:
-  group: sync-nfl
-  cancel-in-progress: false
+# importar si el cron vuelve a disparar o no.
+#
+# Sin "concurrency" a propósito (desde 2026-12-08): con el grupo
+# "sync-nfl", el eslabón siguiente quedaba pendiente mientras el actual
+# terminaba, y el lunes 2026-12-07 a las 19:13 UTC uno se quedó "queued"
+# para siempre sin que GitHub creara su job: la cadena murió y el Monday
+# Night Football no se actualizó (el cron de respaldo disparaba una vez
+# cada 8-10 horas). Ahora cada eslabón espera a ver arrancar al siguiente
+# (y si no arranca lo cancela y lo vuelve a disparar), cosa que con el
+# grupo era imposible porque el siguiente no podía arrancar hasta que el
+# actual terminara. Si el cron dispara con una cadena activa, las dos
+# corridas se solapan sin problema (upserts idempotentes) y la cadena
+# duplicada se corta sola (ver "¿Otra cadena…?" en "Reencadenar").
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Instalación + sync + 4 min de espera + hasta 3 intentos de 3 min
+    # verificando que arranque el siguiente eslabón.
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: write # necesario para que el paso "Reencadenar" dispare la siguiente corrida
@@ -104,6 +114,8 @@ jobs:
         if: steps.modo.outputs.mode == 'quick'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
         shell: bash
         run: |
           # sync-nfl.mjs deja reencadenar=true en $GITHUB_OUTPUT cuando ESPN
@@ -136,10 +148,56 @@ jobs:
 
           sleep 240
 
-          curl -sf -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/sync-nfl.yml/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"mode\":\"quick\",\"intento\":\"$intento_siguiente\"}}"
+          runs="repos/$REPO/actions/workflows/sync-nfl.yml/runs"
 
-          echo "Reencadenado (intento $intento_siguiente)."
+          # Limpieza: corridas que llevan más de 10 min en "queued" están
+          # trabadas del lado de GitHub (nunca crean su job); se cancelan.
+          limite_trabada=$(date -u -d '-10 minutes' +%Y-%m-%dT%H:%M:%SZ)
+          for id in $(gh api "$runs?status=queued&per_page=50" \
+              --jq ".workflow_runs[] | select(.created_at < \"$limite_trabada\") | .id"); do
+            echo "Cancelando corrida trabada en cola: $id"
+            gh run cancel "$id" -R "$REPO" || true
+          done
+
+          # ¿Otra cadena ya lleva la posta? (p.ej. el cron disparó mientras
+          # esta cadena estaba activa). Si hay una corrida activa más nueva
+          # que esta, esta no se reencadena: así nunca quedan dos cadenas.
+          mio=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
+          otras=$(gh api "$runs?per_page=30" --jq "[.workflow_runs[]
+            | select(.id != $RUN_ID and (.status == \"queued\" or .status == \"in_progress\") and .created_at > \"$mio\")]
+            | length")
+          if [ "$otras" -gt 0 ]; then
+            echo "Hay $otras corrida(s) activa(s) más nueva(s) que esta: esa cadena sigue, esta no se reencadena."
+            exit 0
+          fi
+
+          # Disparar el siguiente eslabón y confirmar que de verdad arranca.
+          # Si a los 3 min sigue en cola, se cancela y se vuelve a disparar.
+          for disparo in 1 2 3; do
+            desde=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+            curl -sf -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/actions/workflows/sync-nfl.yml/dispatches" \
+              -d "{\"ref\":\"main\",\"inputs\":{\"mode\":\"quick\",\"intento\":\"$intento_siguiente\"}}"
+
+            siguiente=""
+            for _ in $(seq 1 18); do
+              sleep 10
+              siguiente=$(gh api "$runs?event=workflow_dispatch&created=%3E%3D$desde&per_page=10" \
+                --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | sort_by(.created_at) | last | select(. != null) | \"\(.id) \(.status)\"")
+              case "$siguiente" in
+                *" in_progress"|*" completed")
+                  echo "Reencadenado (intento $intento_siguiente, corrida ${siguiente%% *}, disparo $disparo)."
+                  exit 0 ;;
+              esac
+            done
+
+            echo "::warning::El siguiente eslabón no arrancó en 3 min (${siguiente:-no apareció}); disparo $disparo."
+            if [ -n "$siguiente" ]; then
+              gh run cancel "${siguiente%% *}" -R "$REPO" || true
+            fi
+          done
+
+          echo "::error::No se pudo hacer arrancar el siguiente eslabón tras 3 disparos: la cadena se corta."
+          exit 1
