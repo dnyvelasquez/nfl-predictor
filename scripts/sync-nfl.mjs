@@ -170,14 +170,23 @@ async function syncTeams(client) {
 }
 
 // Recorre el árbol liga -> conferencia -> división de ESPN y devuelve, por
-// cada división, sus entries en el orden en que ESPN las entrega (ya
-// desempatadas). Ojo: no usar playoffSeed para ordenar la división — ese es
-// el sembrado de conferencia, que usa las reglas de desempate de wild card y
-// puede diferir del orden interno de la división. playoffSeed se guarda
-// aparte, en seed_conferencia.
+// cada división, sus entries ordenadas por playoffSeed (el sembrado de
+// conferencia, 1-16). El orden en que ESPN entrega las entries no sirve: no
+// viene por clasificación. El sembrado sí respeta el orden de la división,
+// porque la NFL desempata primero dentro de cada división. Si falta algún
+// seed, se ordena por porcentaje de victorias.
+const statDe = (e, nombre) => Number(e.stats?.find((st) => st.name === nombre)?.value ?? NaN);
+
+function ordenarDivision(entries) {
+  const conSeed = entries.every((e) => statDe(e, "playoffSeed") >= 1);
+  return [...entries].sort(conSeed
+    ? (a, b) => statDe(a, "playoffSeed") - statDe(b, "playoffSeed")
+    : (a, b) => (statDe(b, "winPercent") || 0) - (statDe(a, "winPercent") || 0));
+}
+
 function collectDivisionStandings(group, out = []) {
   if (group?.standings?.entries?.length) {
-    out.push({ division: group.name, entries: group.standings.entries });
+    out.push({ division: group.name, entries: ordenarDivision(group.standings.entries) });
   }
   for (const child of group?.children || []) {
     collectDivisionStandings(child, out);
@@ -192,7 +201,7 @@ async function syncStandings(client) {
   const valores = [];
   for (const { entries } of divisiones) {
     entries.forEach((e, i) => {
-      const seed = Number(e.stats?.find((st) => st.name === "playoffSeed")?.value);
+      const seed = statDe(e, "playoffSeed");
       valores.push([String(e.team.id), i + 1, seed >= 1 && seed <= 16 ? seed : null]);
     });
   }
