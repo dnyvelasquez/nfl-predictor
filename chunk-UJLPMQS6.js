@@ -1,0 +1,1 @@
+import{Qa as i,aa as t,ed as o}from"./chunk-PPSY5A67.js";var p=(()=>{class e{static \u0275fac=function(r){return new(r||e)};static \u0275mod=i({type:e});static \u0275inj=t({imports:[o,o]})}return e})();export{p as a};
