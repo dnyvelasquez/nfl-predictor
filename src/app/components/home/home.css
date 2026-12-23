@@ -163,6 +163,33 @@
   text-align: center;
 }
 
+/* Modo Pronóstico: el letrero central abre los pronósticos del juego. */
+.ver-pronosticos {
+  padding: 6px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.ver-pronosticos:hover {
+  border-color: var(--acento);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ver-pronosticos:focus-visible {
+  outline: 2px solid #FFB612;
+  outline-offset: 2px;
+}
+
+.enlace-pronosticos {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--acento);
+}
+
 .arroba {
   font-size: 1.6rem;
   font-weight: 600;
@@ -538,5 +565,9 @@
 
   .fila-centro {
     min-width: 64px;
+  }
+
+  .ver-pronosticos {
+    padding: 4px;
   }
 }

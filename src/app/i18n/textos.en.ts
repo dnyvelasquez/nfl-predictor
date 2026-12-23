@@ -71,6 +71,7 @@ export const EN: Record<keyof typeof ES, string> = {
   'home.pickPierde': 'Your pick: loses',
   'home.pickPierdePor': 'Your pick: loses by {n}',
   'home.pickEmpate': 'Your pick: tie',
+  'home.verPronosticos': 'View picks',
 
   // This week's games
   'juegos.titulo': 'Week {n} Games',

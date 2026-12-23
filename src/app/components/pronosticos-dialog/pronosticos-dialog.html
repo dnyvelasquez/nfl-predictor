@@ -1,0 +1,95 @@
+@let j = juego();
+<div class="dialogo">
+  <header class="cabecera">
+    <h2 mat-dialog-title class="solo-lector">{{ 'pjd.titulo' | t: { visitante: j.visitante, local: j.local } }}</h2>
+    <div class="equipo">
+      <img [src]="mascotaIzquierda(j.visitante, 'logo')" alt="" width="72" height="72">
+      <span>{{ j.visitante }}</span>
+    </div>
+    <div class="centro">
+      @switch (estado()) {
+        @case ('en_vivo') {
+          <span class="vivo"><span class="punto"></span>{{ 'comun.enVivo' | t }}</span>
+          <span class="marcador">{{ j.resultado_visitante ?? 0 }} - {{ j.resultado_local ?? 0 }}</span>
+          @if (j.periodo) { <span>{{ periodo() }}</span> }
+        }
+        @case ('final') {
+          <span>{{ 'comun.final' | t }}</span>
+          <span class="marcador">{{ j.resultado_visitante }} - {{ j.resultado_local }}</span>
+          <span>{{ fecha() }}</span>
+        }
+        @default {
+          <strong>{{ fecha() }}</strong>
+          <strong>{{ hora() }}</strong>
+          @if (estado() === 'pospuesto') { <span>{{ 'comun.pospuesto' | t }}</span> }
+        }
+      }
+    </div>
+    <div class="equipo">
+      <img [src]="mascotaDerecha(j.local, 'logo')" alt="" width="72" height="72">
+      <span>{{ j.local }}</span>
+    </div>
+    <button type="button" class="cerrar" mat-dialog-close [attr.aria-label]="'dialogo.cerrar' | t">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <div class="cuerpo">
+    <div class="encabezado">
+      <h3>{{ (resultado() ? 'pjd.resultados' : 'pjd.pronosticos') | t }}</h3>
+      <span class="grupo">{{ data.nombreGrupo }}</span>
+    </div>
+
+    @if (cargando()) {
+      <div class="mensaje"><mat-spinner diameter="32"></mat-spinner><span>{{ 'pjd.cargando' | t }}</span></div>
+    } @else if (error()) {
+      <p class="mensaje">{{ 'pjd.error' | t }}</p>
+    } @else if (abierto()) {
+      @if (!soyParticipante()) {
+        <p class="mensaje">{{ 'juegos.soloParticipantes' | t }}</p>
+      } @else {
+        <div class="propio">
+          @if (miPronostico(); as p) {
+            <span class="etiqueta">{{ 'juegos.tuPronostico' | t }}</span>
+            <strong>{{ eleccion(p) }}@if (p.diferencia) { {{ 'pjd.porN' | t: { n: p.diferencia } }} }</strong>
+          } @else {
+            <span>{{ 'pjd.sinPronosticar' | t }}</span>
+          }
+          <a class="accion" routerLink="/juegos" mat-dialog-close>{{ (miPronostico() ? 'pjd.cambiar' : 'pjd.pronosticar') | t }}</a>
+        </div>
+      }
+      <p class="nota"><mat-icon>lock_clock</mat-icon>{{ 'juegos.otrosAlCerrar' | t: { hora: horaCierre() } }}</p>
+    } @else {
+      @if (textoResultado(); as texto) { <p class="resultado">{{ texto }}</p> }
+      <div class="resumen">
+        @for (o of resumen(); track o.eleccion) {
+          <div class="opcion" [class.correcta]="o.correcta">
+            <strong>{{ o.n }}</strong><span>{{ o.nombre }}</span>
+          </div>
+        }
+      </div>
+      <ul class="filas">
+        @for (f of filas(); track f.id) {
+          <li class="fila" [class.mio]="f.mio">
+            <span class="nombre">{{ f.nombre }}@if (f.mio) { <small> {{ 'juegos.tu' | t }}</small> }</span>
+            @if (f.pronostico; as p) {
+              <span class="eleccion">{{ eleccion(p) }}@if (p.diferencia) { <small> {{ 'pjd.porN' | t: { n: p.diferencia } }}</small> }</span>
+            } @else {
+              <span class="eleccion sin">{{ 'juegos.sinPronostico' | t }}</span>
+            }
+            @if (f.puntos; as pts) {
+              <span class="puntos" [class.acierto]="pts.total > 0" [class.fallo]="f.pronostico && pts.total === 0">
+                {{ pts.total > 0 ? '+' + pts.total : '0' }}
+              </span>
+              @if (pts.diferencia > 0) {
+                <small class="bono">{{ 'pjd.porDiferencia' | t: { n: pts.diferencia } }}</small>
+              }
+            }
+          </li>
+        } @empty {
+          <li class="mensaje">{{ 'home.sinParticipantes' | t }}</li>
+        }
+      </ul>
+    }
+  </div>
+</div>

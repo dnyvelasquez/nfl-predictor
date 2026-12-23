@@ -7,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { forkJoin, of, switchMap, catchError, map } from 'rxjs';
-import { ParticipanteDialog } from '../participante-dialog/participante-dialog';
 import { ParticipantesService, Participante } from '../../services/participantes';
 import { JuegosService, Juego } from '../../services/juegos';
 import { AuthService } from '../../services/auth/auth';
@@ -20,6 +19,7 @@ import { IdiomaService, traducirPeriodo } from '../../i18n/idioma';
 import { TPipe } from '../../i18n/t.pipe';
 import { elegirDestacado, etiquetaPrime, cuentaRegresiva, fechaCorta, ordenarSemana, estadoVisible } from './portada';
 import { AbrirEquipo } from '../equipo-dialog/abrir-equipo';
+import { PronosticosDialogService, VerPronosticos } from '../pronosticos-dialog/abrir-pronosticos';
 
 const REFRESCO_EN_VIVO_MS = 60_000;
 const TICK_RELOJ_MS = 30_000;
@@ -44,6 +44,7 @@ export interface PickEquipo {
   standalone: true,
   imports: [
     AbrirEquipo,
+    VerPronosticos,
     CommonModule,
     RouterModule,
     MatCardModule,
@@ -65,6 +66,7 @@ export class Home implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private gruposService = inject(GruposService);
   private pronosticosService = inject(PronosticosService);
+  private pronosticosDialog = inject(PronosticosDialogService);
   private idioma = inject(IdiomaService);
 
   cargando = signal(true);
@@ -226,11 +228,28 @@ export class Home implements OnInit, OnDestroy {
       : { tipo: 'pierde', texto: dif ? `−${dif}` : null, icono: 'thumb_down', etiqueta: dif ? t('home.pickPierdePor', dif) : t('home.pickPierde') };
   }
 
+  /** El letrero central abre los pronósticos solo en Modo Pronóstico y con los dos equipos definidos. */
+  puedeVerPronosticos(j: Juego): boolean {
+    return this.logueado() && this.esPronostico() && j.local !== 'TBD' && j.visitante !== 'TBD';
+  }
+
+  verPronosticos(j: Juego): void {
+    const grupoId = this.grupoId();
+    if (!grupoId) return;
+    this.pronosticosDialog.abrir({
+      juego: computed(() => [...this.juegosSemana(), ...this.juegosSiguiente()].find(x => x.id === j.id) ?? j),
+      grupoId,
+      nombreGrupo: this.nombreGrupo(),
+    });
+  }
+
   record(nombre: string): string {
     return this.records()[nombre] ?? '';
   }
 
-  abrirDetalleParticipante(participante: Participante): void {
+  // El diálogo se carga bajo demanda, para no engordar el bundle inicial.
+  async abrirDetalleParticipante(participante: Participante): Promise<void> {
+    const { ParticipanteDialog } = await import('../participante-dialog/participante-dialog');
     if (this.dialog.openDialogs.length > 0) return;
     this.dialog.open(ParticipanteDialog, {
       width: 'auto',

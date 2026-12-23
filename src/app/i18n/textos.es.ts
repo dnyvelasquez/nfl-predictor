@@ -72,6 +72,7 @@ export const ES = {
   'home.pickPierde': 'Tu pronóstico: pierde',
   'home.pickPierdePor': 'Tu pronóstico: pierde por {n}',
   'home.pickEmpate': 'Tu pronóstico: empate',
+  'home.verPronosticos': 'Ver pronósticos',
 
   // Juegos de la semana
   'juegos.titulo': 'Juegos de la Semana {n}',

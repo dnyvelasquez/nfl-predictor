@@ -46,7 +46,7 @@
             }
           </div>
 
-          <div class="centro">
+          <div class="centro" [appVerPronosticos]="puedeVerPronosticos(j)" (abrirPronosticos)="verPronosticos(j)">
             @switch (estado(j)) {
               @case ('en_vivo') {
                 <span class="en-vivo"><span class="punto"></span>{{ 'comun.enVivo' | t }}</span>
@@ -68,6 +68,9 @@
                   <span class="cuenta"><mat-icon>schedule</mat-icon>{{ falta }}</span>
                 }
               }
+            }
+            @if (puedeVerPronosticos(j)) {
+              <span class="enlace-pronosticos">{{ 'home.verPronosticos' | t }}</span>
             }
           </div>
 
@@ -113,7 +116,7 @@
                 }
               </div>
 
-              <div class="fila-centro">
+              <div class="fila-centro" [appVerPronosticos]="puedeVerPronosticos(j)" (abrirPronosticos)="verPronosticos(j)">
                 @switch (estado(j)) {
                   @case ('en_vivo') {
                     <span class="en-vivo"><span class="punto"></span>{{ j.periodo ? periodo(j.periodo) : ('comun.enVivo' | t) }}</span>

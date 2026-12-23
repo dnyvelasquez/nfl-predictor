@@ -1,0 +1,174 @@
+:host { display: block; }
+
+.dialogo {
+  background: #f4f6fb;
+  color: #1d2433;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.cabecera {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.equipo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+  text-align: center;
+}
+.equipo img { width: 72px; height: 72px; object-fit: contain; }
+
+.centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.centro strong { font-size: 0.95rem; }
+.centro .marcador { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: #ff8f8f; animation: latido 1.2s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
+
+.cerrar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+.cerrar:hover, .cerrar:focus-visible { background: rgba(255, 255, 255, 0.3); }
+
+.cuerpo { padding: 14px 16px 16px; }
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #FFB612;
+}
+.encabezado h3 { margin: 0; color: #003B73; font-size: 1rem; font-weight: 700; }
+.grupo { color: #5b6478; font-size: 0.8rem; }
+
+.mensaje {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 0;
+  color: #4a5368;
+  text-align: center;
+}
+
+.propio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+.propio strong { font-size: 1.2rem; }
+.etiqueta { color: #764ba2; font-size: 0.8rem; font-weight: 600; }
+.accion {
+  margin-top: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #764ba2;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.accion:hover, .accion:focus-visible { background: #5f3a87; }
+
+.nota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: #5b6478;
+  font-size: 0.82rem;
+}
+.nota mat-icon { flex: 0 0 auto; width: 18px; height: 18px; font-size: 18px; }
+
+.resultado { margin: 0 0 10px; font-weight: 600; text-align: center; }
+
+.resumen { display: flex; gap: 8px; margin-bottom: 12px; }
+.opcion {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.opcion strong { font-size: 1.2rem; }
+.opcion.correcta { border-color: #1b7f3b; color: #1b7f3b; }
+
+.filas { margin: 0; padding: 0; list-style: none; }
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+.fila.mio { background: #ece6f7; }
+.nombre { font-weight: 600; overflow-wrap: anywhere; }
+.eleccion.sin { color: #6b7385; font-style: italic; }
+.puntos { color: #6b7385; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.puntos.acierto { color: #1b7f3b; }
+.puntos.fallo { color: #c62828; }
+.bono { grid-column: 2 / -1; color: #1b7f3b; text-align: right; }
